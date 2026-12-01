@@ -1,6 +1,7 @@
 import { ChangeEvent, DragEvent, useEffect, useRef, useState } from 'react';
 import { WebShortcuts } from '../../app/WebShortcuts';
 import { api, ApiError, ToolsStatus } from '../../shared/api';
+import { CropOverlay, grabScreen } from './ScreenCapture';
 
 const errText = (e: unknown) =>
   e instanceof ApiError && e.code === 'BACKEND_DOWN' ? '백엔드 연결 안 됨' : e instanceof Error ? e.message : String(e);
@@ -40,7 +41,7 @@ async function shrinkImage(file: Blob, max = 2048): Promise<string> {
   }
 }
 
-function Result(props: { text: string; meta?: string; name: string }) {
+function Result(props: { text: string; meta?: string; name: string; label?: string; ext?: string }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     await navigator.clipboard.writeText(props.text).catch(() => undefined);
@@ -50,12 +51,13 @@ function Result(props: { text: string; meta?: string; name: string }) {
   const save = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([props.text], { type: 'text/plain;charset=utf-8' }));
-    a.download = `${props.name}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '')}.txt`;
+    a.download = `${props.name}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '')}.${props.ext ?? 'txt'}`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
   return (
     <div className="tool-out">
+      {props.label && <b>{props.label}</b>}
       <textarea readOnly value={props.text || '(글자 없음)'} rows={Math.min(16, Math.max(4, props.text.split('\n').length + 1))} />
       <div className="tool-row">
         {props.meta && <small className="muted">{props.meta}</small>}
@@ -64,7 +66,7 @@ function Result(props: { text: string; meta?: string; name: string }) {
           {copied ? '복사됨' : '복사'}
         </button>
         <button className="ghost" onClick={save} disabled={!props.text}>
-          .txt 저장
+          .{props.ext ?? 'txt'} 저장
         </button>
       </div>
     </div>
@@ -203,8 +205,19 @@ function OcrCard(props: { status: ToolsStatus | null }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [drag, setDrag] = useState(false);
-  const [out, setOut] = useState<{ text: string; meta: string } | null>(null);
+  const [out, setOut] = useState<{ text: string; meta: string; latex?: string } | null>(null);
+  const [mode, setMode] = useState<'text' | 'math'>('text');
+  const [shot, setShot] = useState('');
   const file = useRef<HTMLInputElement>(null);
+
+  const capture = async () => {
+    setErr('');
+    try {
+      setShot(await grabScreen());
+    } catch (e) {
+      if ((e as Error)?.name !== 'NotAllowedError') setErr(errText(e));
+    }
+  };
 
   const load = async (f: Blob | null | undefined) => {
     if (!f) return;
@@ -238,8 +251,8 @@ function OcrCard(props: { status: ToolsStatus | null }) {
     setBusy(true);
     setErr('');
     try {
-      const r = await api.ocr(img, hint.trim() || undefined);
-      setOut({ text: r.text, meta: `${r.model} · ${(r.ms / 1000).toFixed(1)}초` });
+      const r = await api.ocr(img, hint.trim() || undefined, mode);
+      setOut({ text: r.text, meta: `${r.model} · ${(r.ms / 1000).toFixed(1)}초`, latex: r.latex });
     } catch (e) {
       setErr(errText(e));
     } finally {
@@ -256,6 +269,17 @@ function OcrCard(props: { status: ToolsStatus | null }) {
   return (
     <section className="card tool-card">
       <h2>🔍 이미지 → 글자 (OCR)</h2>
+      <div className="chips">
+        <button className={mode === 'text' ? 'primary' : 'ghost'} onClick={() => setMode('text')}>
+          글자
+        </button>
+        <button className={mode === 'math' ? 'primary' : 'ghost'} onClick={() => setMode('math')}>
+          ∑ 수식 → LaTeX·Obsidian
+        </button>
+        <button className="ghost" onClick={() => void capture()}>
+          📸 화면 캡처
+        </button>
+      </div>
       <p className="muted">
         {props.status?.ocr.source === 'api' ? 'API 비전 모델' : '로컬 비전 모델'}
         {props.status ? ` (${props.status.ocr.model})` : ''}. 손글씨·표·한글 가능.
@@ -293,11 +317,28 @@ function OcrCard(props: { status: ToolsStatus | null }) {
           placeholder="추가 지시 (선택): 예) 표만, 영어 부분만"
         />
         <button className="primary" onClick={run} disabled={!img || busy}>
-          {busy ? '읽는 중…' : '글자 추출'}
+          {busy ? '읽는 중…' : mode === 'math' ? '수식 변환' : '글자 추출'}
         </button>
       </div>
       {err && <p className="err">{err}</p>}
-      {out && <Result text={out.text} meta={out.meta} name="ocr" />}
+      {out && out.latex !== undefined ? (
+        <>
+          <Result text={out.latex} label="LaTeX" name="math" ext="tex" />
+          <Result text={out.text} meta={out.meta} label="Obsidian ($ / $$)" name="math" ext="md" />
+        </>
+      ) : (
+        out && <Result text={out.text} meta={out.meta} name="ocr" />
+      )}
+      {shot && (
+        <CropOverlay
+          src={shot}
+          onCancel={() => setShot('')}
+          onDone={(b) => {
+            setShot('');
+            void load(b);
+          }}
+        />
+      )}
     </section>
   );
 }

@@ -12,6 +12,10 @@ export class OcrDto {
 
   @IsOptional() @IsString() @MaxLength(300)
   hint?: string;
+
+  /** math = 수식 → LaTeX·Obsidian */
+  @IsOptional() @IsIn(['text', 'math'])
+  mode?: 'text' | 'math';
 }
 
 export class SttDto {
@@ -69,7 +73,7 @@ export class ToolsController {
 
   @Post('ocr')
   ocr(@Body() dto: OcrDto) {
-    return this.tools.ocr(dto.image, dto.hint);
+    return this.tools.ocr(dto.image, dto.hint, dto.mode);
   }
 
   @Post('stt')
