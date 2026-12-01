@@ -86,6 +86,8 @@ export interface OcrResult {
   text: string;
   model: string;
   ms: number;
+  /** mode=math 일 때 LaTeX. text 는 Obsidian 형식 */
+  latex?: string;
 }
 
 export interface SttResult {
@@ -725,8 +727,8 @@ export const api = {
   budget: () => req<BudgetStatus>('/stats/budget'),
   setBudget: (b: Pick<BudgetStatus, 'limitUsd' | 'warnPct' | 'block'>) => req<BudgetStatus>('/stats/budget', { method: 'PUT', body: JSON.stringify(b) }),
   resetApiPrice: (model: string) => req<void>(`/stats/prices/${encodeURIComponent(model)}`, { method: 'DELETE' }),
-  ocr: (image: string, hint?: string) =>
-    req<OcrResult>('/tools/ocr', { method: 'POST', body: JSON.stringify({ image, ...(hint ? { hint } : {}) }) }),
+  ocr: (image: string, hint?: string, mode: 'text' | 'math' = 'text') =>
+    req<OcrResult>('/tools/ocr', { method: 'POST', body: JSON.stringify({ image, mode, ...(hint ? { hint } : {}) }) }),
   stt: (audio: string, mime: string, language?: string, source: 'mic' | 'file' = 'file') =>
     req<SttResult>('/tools/stt', { method: 'POST', body: JSON.stringify({ audio, mime, source, ...(language ? { language } : {}) }) }),
   deleteAllMemories: () => req<{ deleted: number }>('/memories?confirm=all', { method: 'DELETE' }),

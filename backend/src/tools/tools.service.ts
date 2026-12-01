@@ -8,6 +8,7 @@ import { join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { EnvVars } from '../config/env';
 import { stripDataUrl } from '../common/text';
+import { MATH_SYSTEM, toLatex, toObsidian } from './math';
 import { VoiceService } from '../voice/voice.service';
 import { PcAgentProcess } from '../pc-control/pc-agent.process';
 import { SettingsService } from '../settings/settings.service';
@@ -131,16 +132,25 @@ export class ToolsService implements OnModuleDestroy {
     });
   }
 
-  async ocr(image: string, hint?: string): Promise<{ text: string; model: string; ms: number }> {
+  /** mode=math: 수식 → { text: Obsidian, latex } */
+  async ocr(image: string, hint?: string, mode: 'text' | 'math' = 'text'): Promise<{ text: string; model: string; ms: number; latex?: string }> {
+    const math = mode === 'math';
+    const r = await this.ocrRaw(image, hint, math ? MATH_SYSTEM : OCR_SYSTEM, math ? '이미지의 수식과 글자를 옮겨 적어.' : '이미지의 글자를 그대로 옮겨 적어.');
+    if (!math) return r;
+    const text = toObsidian(r.text);
+    return { ...r, text, latex: toLatex(text) };
+  }
+
+  private async ocrRaw(image: string, hint: string | undefined, system: string, base: string): Promise<{ text: string; model: string; ms: number }> {
     const img = stripDataUrl(image);
     if (!img) throw new BadRequestException({ code: 'NO_IMAGE', message: '이미지 없음' });
     const t0 = Date.now();
-    const prompt = hint?.trim() ? `이미지의 글자를 그대로 옮겨 적어. 추가 지시: ${hint.trim()}` : '이미지의 글자를 그대로 옮겨 적어.';
+    const prompt = hint?.trim() ? `${base} 추가 지시: ${hint.trim()}` : base;
     const api = this.settings.aiApi('ocr');
     if (api) {
       if (!api.key) throw new BadRequestException({ code: 'NO_API_KEY', message: `${PROVIDER_LABEL[api.provider]} API 키 없음 (설정 → 모델)` });
       try {
-        const text = await apiVision(api.provider, api.key, api.model, OCR_SYSTEM, prompt, img, { timeoutMs: OCR_TIMEOUT_MS, maxTokens: 8192, feature: 'ocr' });
+        const text = await apiVision(api.provider, api.key, api.model, system, prompt, img, { timeoutMs: OCR_TIMEOUT_MS, maxTokens: 8192, feature: 'ocr' });
         return { text: cleanOcr(text), model: `${api.provider}:${api.model}`, ms: Date.now() - t0 };
       } catch (e) {
         throw this.apiFail(e, 'OCR_FAILED');
@@ -160,7 +170,7 @@ export class ToolsService implements OnModuleDestroy {
           keep_alive: '5m',
           options: { temperature: 0, num_predict: 4096, num_ctx: 8192 },
           messages: [
-            { role: 'system', content: OCR_SYSTEM },
+            { role: 'system', content: system },
             {
               role: 'user',
               content: prompt,
