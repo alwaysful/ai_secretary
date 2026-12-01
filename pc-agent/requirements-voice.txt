@@ -1,0 +1,5 @@
+# RVC 목소리 변환 + 노래 커버. Python 3.10 권장. ffmpeg 별도 설치 필요 (winget install ffmpeg)
+# GPU 있으면 먼저 CUDA torch 설치: pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu121
+rvc-python
+demucs
+yt-dlp

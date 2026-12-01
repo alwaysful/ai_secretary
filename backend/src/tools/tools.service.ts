@@ -7,6 +7,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { EnvVars } from '../config/env';
+import { stripDataUrl } from '../common/text';
+import { VoiceService } from '../voice/voice.service';
 import { PcAgentProcess } from '../pc-control/pc-agent.process';
 import { SettingsService } from '../settings/settings.service';
 import { ModelError } from '../ai/models/base-model';
@@ -21,6 +23,8 @@ export interface SpeakOpts {
   voice?: string;
   rate?: number;
   emotion?: Emotion;
+  /** false = RVC 변환 건너뜀 */
+  rvc?: boolean;
 }
 
 const OCR_TIMEOUT_MS = 180_000;
@@ -48,11 +52,7 @@ const EXT: Record<string, string> = {
   'video/webm': 'webm',
 };
 
-/** base64 앞의 data:...;base64, 제거 */
-export function stripDataUrl(b64: string): string {
-  const i = b64.indexOf('base64,');
-  return (i >= 0 ? b64.slice(i + 7) : b64).replace(/\s/g, '');
-}
+export { stripDataUrl };
 
 /** 모델 출력에서 ``` 펜스 제거 */
 export function cleanOcr(text: string): string {
@@ -79,6 +79,7 @@ export class ToolsService implements OnModuleDestroy {
   constructor(
     config: ConfigService<EnvVars, true>,
     private readonly settings: SettingsService,
+    private readonly voiceSvc: VoiceService,
   ) {
     this.baseUrl = config.get('OLLAMA_BASE_URL', { infer: true }).replace(/\/$/, '');
     this.python = config.get('PC_PYTHON', { infer: true }) || (process.platform === 'win32' ? 'python' : 'python3');
@@ -264,7 +265,7 @@ export class ToolsService implements OnModuleDestroy {
   }
 
   /** 텍스트 → 음성. browser 엔진은 프론트가 직접 처리 */
-  async speak(text: string, o: SpeakOpts = {}): Promise<{ audio: string; mime: string; engine: TtsEngine; voice: string; ms: number }> {
+  async speak(text: string, o: SpeakOpts = {}): Promise<{ audio: string; mime: string; engine: TtsEngine; voice: string; ms: number; rvc: string | null; rvcError?: string }> {
     const cfg = this.settings.tts();
     const engine = o.engine ?? cfg.engine;
     if (engine === 'browser') throw new BadRequestException({ code: 'BROWSER_TTS', message: '브라우저 TTS는 화면에서 직접 재생' });
@@ -287,7 +288,8 @@ export class ToolsService implements OnModuleDestroy {
         throw this.apiFail(e, 'TTS_FAILED');
       }
     }
-    return { audio: out.audio.toString('base64'), mime: out.mime, engine, voice, ms: Date.now() - t0 };
+    const conv: SpeechOut & { rvc?: string; rvcError?: string } = o.rvc === false ? out : await this.voiceSvc.applyTts(out);
+    return { audio: conv.audio.toString('base64'), mime: conv.mime, engine, voice, ms: Date.now() - t0, rvc: conv.rvc ?? null, rvcError: conv.rvcError };
   }
 
   /** edge-tts (pip install edge-tts). 무료, 인터넷 필요 */

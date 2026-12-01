@@ -20,6 +20,7 @@
 | 📱 폰 감시 | Android 앱. 딴짓 앱 열면 알림 (UsageStats). QR 연결 + 설정 마법사 |
 | 🖱️ PC 조작 | AI가 화면 보고 마우스·키보드 조작 (PC만). 시작 전 확인 |
 | 🛠️ 도구 | STT(음성→글자), OCR(이미지→글자), 내 사이트 목록 |
+| 🎤 목소리 (RVC) | RVC v2 모델(zip 링크·`data/voices/이름/`) → TTS 목소리 변환(채팅·AI 친구 전부). 🎵 노래 커버: YouTube Music 링크·음원 파일 → Demucs 분리 → RVC → 합치기. 결과는 `data/covers/`만, 공유 기능 없음 |
 | 📇 단어장 | 단어장 JSON 업로드 → Anki식 간격 반복 복습·회독·4지선다 퀴즈·진도 통계. 양식·예시는 앱 안 「📄 단어장 파일 양식」 |
 | 📊 통계 | 공부 시간·위반, 채팅 사용량, 공지 수, API 사용량·예상 비용 |
 | 🎓 자격증 | 별도 앱 [alwaysful/cert-search](https://github.com/alwaysful/cert-search) (자체 DB·화면·`start-cert.bat`). AURA는 `CERT_API_URL`(기본 http://127.0.0.1:3100)로 호출, 별표·직접 수정값만 AURA DB. `ai_secretary` 옆 폴더 `cert-search` 에 받아 두면 start-aura.bat 가 같이 켬 |
@@ -55,6 +56,7 @@ Python 기능(선택):
 ```powershell
 python -m pip install -r pc-agent\requirements.txt       # PC 조작
 python -m pip install -r pc-agent\requirements-stt.txt   # 도구 탭 STT (Whisper)
+python -m pip install -r pc-agent\requirements-voice.txt # 🎤 목소리 RVC·노래 커버 (+ winget install ffmpeg)
 ```
 
 - `.env` 기본값 그대로 사용 가능.

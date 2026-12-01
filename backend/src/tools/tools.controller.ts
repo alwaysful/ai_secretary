@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Post } from '@nestjs/common';
-import { IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
+import { IsBoolean, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
 import { Emotion, EMOTIONS, TTS_ENGINES, TtsEngine } from '../ai/providers/tts';
 import { ToolsService } from './tools.service';
 
@@ -51,6 +51,10 @@ export class TtsDto {
   /** 감정 (기본 neutral) */
   @IsOptional() @IsIn([...EMOTIONS])
   emotion?: Emotion;
+
+  /** false = RVC 목소리 변환 끄고 원래 목소리 */
+  @IsOptional() @IsBoolean()
+  rvc?: boolean;
 }
 
 /** 도구 탭. 인증 없음: HOST=127.0.0.1 유지. */

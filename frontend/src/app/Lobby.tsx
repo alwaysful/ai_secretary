@@ -30,6 +30,7 @@ const MAIN: Item[] = [
   { id: 'models', icon: '⬇️', label: '모델 받기', hint: 'Ollama·HF·Whisper' },
   { id: 'tools', icon: '🛠️', label: '도구', hint: 'STT·OCR·사이트' },
   { id: 'tts', icon: '🔊', label: 'TTS 읽어주기', hint: '글 → 음성 · 감정 선택' },
+  { id: 'voice', icon: '🎤', label: '목소리 (RVC)', hint: '원하는 목소리 · 노래 커버' },
   { id: 'stats', icon: '📊', label: '통계', hint: '공부·채팅·API 비용' },
   { id: 'info', icon: 'ℹ️', label: '정보', hint: '기능 설명' },
   { id: 'guide', icon: '🚀', label: '시작 가이드', hint: '처음 설정 순서' },

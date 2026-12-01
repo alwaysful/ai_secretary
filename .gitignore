@@ -155,3 +155,7 @@ aura-restart.log
 
 # 업로드한 Live2D 모델
 data/live2d/
+
+# RVC 목소리 모델·노래 커버 결과 (개인 로컬 전용, 커밋 금지)
+data/voices/
+data/covers/
