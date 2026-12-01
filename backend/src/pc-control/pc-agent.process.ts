@@ -83,6 +83,11 @@ export class PcAgentProcess {
     });
   }
 
+  /** 마지막 send() 요청 번호 */
+  get lastId(): number {
+    return this.seq;
+  }
+
   async screenshot(): Promise<Shot> {
     return (await this.send('screenshot')) as unknown as Shot;
   }

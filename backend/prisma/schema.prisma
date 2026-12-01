@@ -86,6 +86,8 @@ model AppSettings {
   ttsRate           Float     @default(1)
   /// 채팅 답변 자동 읽기
   ttsAutoRead       Boolean   @default(false)
+  /// RVC 목소리 변환 {model,pitch,indexRate}. null = 끔. 서버 TTS 결과에 적용
+  ttsRvc            Json?
   /// AI 여자친구 성격 프롬프트. null = 기본값
   companionPrompt   String?
   /// AI 여자친구 전용 목소리 {engine,model,voice,rate,emotion}. null = 전역 TTS

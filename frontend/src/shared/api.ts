@@ -223,6 +223,40 @@ export interface TtsAudio {
   engine: TtsEngine;
   voice: string;
   ms: number;
+  /** RVC 변환에 쓴 목소리 모델. null = 변환 안 함 */
+  rvc?: string | null;
+  rvcError?: string;
+}
+
+export interface RvcCfg {
+  model: string;
+  pitch: number;
+  indexRate: number;
+}
+export interface VoiceModel {
+  name: string;
+  pth: string;
+  index: string | null;
+  sizeMb: number;
+}
+export interface VoiceStatus {
+  ok: boolean;
+  missing: string[];
+  detail: string;
+  install: string;
+  rvc: RvcCfg | null;
+  models: VoiceModel[];
+}
+export type CoverStep = 'queued' | 'download' | 'separate' | 'convert' | 'mix' | 'done' | 'error';
+export interface CoverJob {
+  id: string;
+  source: string;
+  title: string;
+  model: string;
+  pitch: number;
+  step: CoverStep;
+  error?: string;
+  createdAt: string;
 }
 export type Persona = 'girlfriend';
 export type Emotion = 'neutral' | 'happy' | 'sad' | 'angry' | 'calm' | 'excited' | 'tender';
@@ -606,8 +640,16 @@ export const api = {
   saveTts: (t: Partial<Omit<TtsSettings, 'model' | 'voice'>> & { model?: string; voice?: string }) =>
     req<Settings>('/settings/tts', { method: 'PUT', body: JSON.stringify(t) }),
   ttsOptions: (engine: Exclude<TtsEngine, 'browser'>) => req<TtsOptions>(`/settings/tts-options?engine=${engine}`),
-  tts: (text: string, o: { engine?: TtsEngine; model?: string; voice?: string; rate?: number; emotion?: Emotion } = {}) =>
+  tts: (text: string, o: { engine?: TtsEngine; model?: string; voice?: string; rate?: number; emotion?: Emotion; rvc?: boolean } = {}) =>
     req<TtsAudio>('/tools/tts', { method: 'POST', body: JSON.stringify({ text, ...o }) }),
+  voiceStatus: () => req<VoiceStatus>('/voice/status'),
+  saveRvc: (rvc: RvcCfg | null) => req<RvcCfg | null>('/voice/rvc', { method: 'PUT', body: JSON.stringify({ rvc }) }),
+  importVoice: (name: string, url: string) => req<VoiceModel>('/voice/models', { method: 'POST', body: JSON.stringify({ name, url }) }),
+  deleteVoice: (name: string) => req<{ ok: boolean }>(`/voice/models/${encodeURIComponent(name)}`, { method: 'DELETE' }),
+  covers: () => req<CoverJob[]>('/voice/covers'),
+  startCover: (b: RvcCfg & { url?: string; file?: string; mime?: string }) => req<CoverJob>('/voice/covers', { method: 'POST', body: JSON.stringify(b) }),
+  deleteCover: (id: string) => req<{ ok: boolean }>(`/voice/covers/${id}`, { method: 'DELETE' }),
+  coverUrl: (id: string) => `${apiBase()}/voice/covers/${id}/file`,
   saveSettings: (s: { model?: string; systemPrompt?: string; ocrModel?: string; sttModel?: string }) =>
     req<Settings>('/settings', { method: 'PUT', body: JSON.stringify(s) }),
   savePermissions: (p: Partial<Pick<Settings, 'pcControl' | 'screenRead' | 'mic' | 'webcam'>>) =>

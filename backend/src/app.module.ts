@@ -22,6 +22,7 @@ import { HealthController } from './health/health.controller';
 import { PrismaModule } from './prisma/prisma.module';
 import { AdminModule } from './admin/admin.module';
 import { VocabModule } from './vocab/vocab.module';
+import { VoiceModule } from './voice/voice.module';
 
 @Module({
   imports: [
@@ -46,6 +47,7 @@ import { VocabModule } from './vocab/vocab.module';
     StatsModule,
     AdminModule,
     VocabModule,
+    VoiceModule,
   ],
   controllers: [HealthController],
 })

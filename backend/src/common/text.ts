@@ -14,3 +14,9 @@ export function cleanText(s: string): string {
 export function escapeTags(s: string): string {
   return s.replace(/</g, '＜').replace(/>/g, '＞');
 }
+
+/** base64 앞의 data:...;base64, 제거 */
+export function stripDataUrl(b64: string): string {
+  const i = b64.indexOf('base64,');
+  return (i >= 0 ? b64.slice(i + 7) : b64).replace(/\s/g, '');
+}

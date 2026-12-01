@@ -22,6 +22,7 @@ const PcControlPage = lazy(() => import('../features/pc/PcControlPage').then((m)
 const ToolsPage = lazy(() => import('../features/tools/ToolsPage').then((m) => ({ default: m.ToolsPage })));
 const StatsPage = lazy(() => import('../features/stats/StatsPage').then((m) => ({ default: m.StatsPage })));
 const CertPage = lazy(() => import('../features/certs/CertPage').then((m) => ({ default: m.CertPage })));
+const VoicePage = lazy(() => import('../features/voice/VoicePage').then((m) => ({ default: m.VoicePage })));
 const TtsPage = lazy(() => import('../features/tts/TtsPage').then((m) => ({ default: m.TtsPage })));
 const Landing = lazy(() => import('../features/landing/Landing').then((m) => ({ default: m.Landing })));
 const PhonePage = lazy(() => import('../features/phone/PhonePage').then((m) => ({ default: m.PhonePage })));
@@ -30,7 +31,7 @@ const CompanionPage = lazy(() => import('../features/companion/CompanionPage').t
 const VocabPage = lazy(() => import('../features/vocab/VocabPage').then((m) => ({ default: m.VocabPage })));
 const StudyPage = lazy(() => import('../features/study/pages/StudyView').then((m) => ({ default: m.StudyPage })));
 
-export type PageId = 'lobby' | 'chat' | 'schedule' | 'mail' | 'settings' | 'briefing' | 'memory' | 'study' | 'phone' | 'info' | 'news' | 'landing' | 'models' | 'pc' | 'tools' | 'stats' | 'guide' | 'admin' | 'tts' | 'companion' | 'certs' | 'vocab';
+export type PageId = 'lobby' | 'chat' | 'schedule' | 'mail' | 'settings' | 'briefing' | 'memory' | 'study' | 'phone' | 'info' | 'news' | 'landing' | 'models' | 'pc' | 'tools' | 'stats' | 'guide' | 'admin' | 'tts' | 'companion' | 'certs' | 'vocab' | 'voice';
 
 function Page(props: { page: PageId; go: (p: PageId) => void }) {
   const { page, go } = props;
@@ -70,6 +71,8 @@ function Page(props: { page: PageId; go: (p: PageId) => void }) {
       return <CertPage onBack={back} />;
     case 'admin':
       return <AdminPage onBack={back} onNavigate={go} />;
+    case 'voice':
+      return <VoicePage onBack={back} />;
     case 'tts':
       return <TtsPage onBack={back} onSettings={() => go('settings')} />;
     case 'companion':
