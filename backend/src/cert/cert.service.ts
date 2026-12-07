@@ -66,7 +66,7 @@ export interface CertInput {
   prep?: string | null;
   fee?: string | null;
   validity?: string | null;
-  /** 유용도 0~10, null = 기본값으로 */
+  /** 유용도 0~100, null = 기본값으로 */
   score?: number | null;
   starred?: boolean;
 }
@@ -159,9 +159,9 @@ export class CertService {
     if (text) where.OR = (['name', 'org', 'summary', 'grade', 'field'] as const).map((k) => ({ [k]: { contains: text, mode: 'insensitive' } }));
     const rows = await this.prisma.certCustom.findMany({ where, orderBy: [{ position: 'asc' }, { name: 'asc' }] });
     const scores = rows.length
-      ? await this.remote.post<number[]>('/certs/score', { items: rows.map((r) => ({ name: r.name, kind: r.kind, grade: r.grade, field: r.field })) }).catch(() => rows.map(() => 5))
+      ? await this.remote.post<number[]>('/certs/score', { items: rows.map((r) => ({ name: r.name, kind: r.kind, grade: r.grade, field: r.field })) }).catch(() => rows.map(() => 50))
       : [];
-    return rows.map((r, i) => this.customView(r, scores[i] ?? 5));
+    return rows.map((r, i) => this.customView(r, scores[i] ?? 50));
   }
 
   private customView(r: CertCustom, score: number): RemoteCert {
@@ -241,7 +241,7 @@ export class CertService {
     const mine = await this.prisma.certUserExam.findMany({ where: { certId: id } });
     const cu = await this.isCustom(id);
     if (cu) {
-      const [score] = await this.remote.post<number[]>('/certs/score', { items: [{ name: cu.name, kind: cu.kind, grade: cu.grade, field: cu.field }] }).catch(() => [5]);
+      const [score] = await this.remote.post<number[]>('/certs/score', { items: [{ name: cu.name, kind: cu.kind, grade: cu.grade, field: cu.field }] }).catch(() => [50]);
       return this.merge(this.customView(cu, score), pref, mine, true);
     }
     return this.merge(await this.remote.get<RemoteCert>(`/certs/${encodeURIComponent(id)}`), pref, mine, false);
@@ -292,7 +292,7 @@ export class CertService {
     if (b.prep !== undefined) data.userPrep = b.prep?.trim() || null;
     if (b.fee !== undefined) data.userFee = b.fee?.trim() || null;
     if (b.validity !== undefined) data.userValidity = b.validity?.trim() || null;
-    if (b.score !== undefined) data.userScore = b.score === null ? null : Math.round(Math.min(10, Math.max(0, b.score)) * 10) / 10;
+    if (b.score !== undefined) data.userScore = b.score === null ? null : Math.round(Math.min(100, Math.max(0, b.score)) * 10) / 10;
     if (Object.keys(data).length) {
       await this.prisma.certPref.upsert({
         where: { certId: id },

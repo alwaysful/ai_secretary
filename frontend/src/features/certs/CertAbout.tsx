@@ -82,7 +82,7 @@ export function CertAbout({ cert }: { cert: Cert }) {
   const qnet = cert.org === '한국산업인력공단' || cert.kind === '국가기술';
   const links = detail.filter((d) => d.label === '링크').flatMap((d) => d.links ?? []);
   const chips: [string, string | null | undefined][] = [
-    ['유용도', `${cert.score.toFixed(1)} / 10`],
+    ['유용도', `${cert.score.toFixed(1)} / 100`],
     ['준비기간', cert.prep],
     ['응시료', cert.fee],
     ['유효기간', cert.validity],

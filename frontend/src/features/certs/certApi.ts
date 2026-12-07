@@ -34,7 +34,7 @@ export interface Cert {
   prepEdited: boolean;
   feeEdited: boolean;
   validityEdited: boolean;
-  /** 유용도 0~10 (참고값, 직접 수정 가능) */
+  /** 유용도 0~100, 소수 1자리 (참고값, 직접 수정 가능) */
   score: number;
   scoreEdited: boolean;
   isNew: boolean;
