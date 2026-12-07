@@ -59,7 +59,7 @@ export class CertUpdateDto {
   @IsOptional() @Transform(emptyNull) @ValidateIf((_, v) => v !== null) @IsString() @MaxLength(60)
   validity?: string | null;
 
-  @IsOptional() @ValidateIf((_, v) => v !== null) @IsNumber({ maxDecimalPlaces: 1 }) @Min(0) @Max(10)
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsNumber({ maxDecimalPlaces: 1 }) @Min(0) @Max(100)
   score?: number | null;
 
   @IsOptional() @IsBoolean()

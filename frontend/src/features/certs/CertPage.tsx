@@ -84,8 +84,8 @@ function PrepFeeForm(props: { cert: Cert; onDone: (c?: Cert) => void }) {
           <input value={validity} onChange={(e) => setValidity(e.target.value)} placeholder="예: 2년, 평생" />
         </label>
         <label>
-          유용도 (0~10)
-          <input type="number" min={0} max={10} step={0.1} value={score} onChange={(e) => setScore(e.target.value)} />
+          유용도 (0~100)
+          <input type="number" min={0} max={100} step={0.1} value={score} onChange={(e) => setScore(e.target.value)} />
         </label>
       </div>
       {error && <p className="error">{error}</p>}
@@ -93,7 +93,7 @@ function PrepFeeForm(props: { cert: Cert; onDone: (c?: Cert) => void }) {
         <button
           onClick={() => {
             const n = Math.round(Number(score) * 10) / 10;
-            if (score.trim() === '' || !Number.isFinite(n) || n < 0 || n > 10) return setError('유용도는 0~10 사이 숫자');
+            if (score.trim() === '' || !Number.isFinite(n) || n < 0 || n > 100) return setError('유용도는 0~100 사이 숫자 (소수 1자리)');
             void save({ prep, fee, validity, score: n === props.cert.score && !props.cert.scoreEdited ? null : n });
           }}
         >
@@ -336,7 +336,7 @@ export function CertPage(props: { onBack: () => void }) {
             }}
           />
         )}
-        {view === 'list' && <p className="muted cert-note">준비기간·응시료·유효기간·유용도(0~10)는 참고값(해마다 바뀜). 정확한 값은 공식 사이트 확인, ✎로 직접 수정 가능.</p>}
+        {view === 'list' && <p className="muted cert-note">준비기간·응시료·유효기간·유용도(100점 만점)는 참고값(해마다 바뀜). 정확한 값은 공식 사이트 확인, ✎로 직접 수정 가능.</p>}
         {view === 'calendar' && <CertCalendar filter={filter} />}
         {view === 'list' && items === null && !error && <p className="muted">불러오는 중…</p>}
         {view === 'list' && items?.length === 0 && <p className="muted">없음. ＋ 자격증 추가로 직접 등록.</p>}
