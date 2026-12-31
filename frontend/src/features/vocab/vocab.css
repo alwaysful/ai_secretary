@@ -54,6 +54,11 @@
 .vc-empty { text-align: center; align-items: center; padding: 28px 16px; }
 
 .vc-quiz-setup input { width: 120px; }
+.vc-typing { display: flex; gap: 8px; }
+.vc-body .vc-typing input { flex: 1; font-size: 20px; padding: 12px 14px; border-radius: 10px; }
+.vc-body .vc-typing input.right { border-color: #3cc9a0; background: color-mix(in srgb, #3cc9a0 15%, var(--panel)); }
+.vc-body .vc-typing input.wrong { border-color: #e5687a; background: color-mix(in srgb, #e5687a 15%, var(--panel)); }
+.vc-typing-act { justify-content: center; }
 .vc-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .vc-choice { text-align: left; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 12px 14px; cursor: pointer; font-size: 16px; overflow-wrap: anywhere; }
 .vc-choice:hover:not(:disabled) { border-color: var(--accent); }

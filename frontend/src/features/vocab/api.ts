@@ -82,6 +82,16 @@ export interface QuizQ {
   answer: number;
 }
 
+/** 주관식 문제 */
+export interface TypingQ {
+  cardId: string;
+  front: string;
+  back: string;
+  reading: string | null;
+  /** 정답으로 인정하는 답 (같은 문제의 다른 카드 답·읽기 포함) */
+  accept: string[];
+}
+
 export type QuizDir = 'fb' | 'bf';
 export type QuizPool = 'all' | 'wrong' | 'starred' | 'unknown';
 
@@ -122,6 +132,7 @@ export const vocab = {
   roundAnswer: (cardId: string, known: boolean) => post<VCard>(`/vocab/cards/${cardId}/round`, { known }),
   nextRound: (id: string, unknownOnly: boolean) => post<Round>(`/vocab/decks/${id}/round/next`, { unknownOnly }),
   quiz: (id: string, n: number, dir: QuizDir, pool: QuizPool) => req<QuizQ[]>(`/vocab/decks/${id}/quiz?n=${n}&dir=${dir}&pool=${pool}`),
+  typingQuiz: (id: string, n: number, dir: QuizDir, pool: QuizPool) => req<TypingQ[]>(`/vocab/decks/${id}/quiz?type=typing&n=${n}&dir=${dir}&pool=${pool}`),
   quizAnswer: (cardId: string, correct: boolean) => post<{ ok: boolean }>(`/vocab/cards/${cardId}/quiz`, { correct }),
   cards: (id: string, o: { q?: string; filter?: string; skip?: number; take?: number }) => {
     const p = new URLSearchParams();

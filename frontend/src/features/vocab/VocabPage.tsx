@@ -8,13 +8,15 @@ import { errMsg } from './lib';
 import { Quiz } from './Quiz';
 import { Review } from './Review';
 import { RoundView } from './RoundView';
+import { TypingQuiz } from './TypingQuiz';
 import './vocab.css';
 
-type Tab = 'review' | 'round' | 'quiz' | 'list' | 'stats' | 'settings';
+type Tab = 'review' | 'round' | 'quiz' | 'typing' | 'list' | 'stats' | 'settings';
 const TABS: [Tab, string][] = [
   ['review', '🧠 간격 반복'],
   ['round', '📖 회독'],
   ['quiz', '❓ 퀴즈'],
+  ['typing', '✍️ 주관식'],
   ['list', '📋 단어'],
   ['stats', '📊 통계'],
   ['settings', '⚙️ 설정'],
@@ -70,12 +72,15 @@ function DeckCard(props: { d: Deck; onOpen: (t: Tab) => void }) {
         <button className="ghost" onClick={() => props.onOpen('quiz')}>
           퀴즈
         </button>
+        <button className="ghost" onClick={() => props.onOpen('typing')}>
+          주관식
+        </button>
       </div>
     </div>
   );
 }
 
-/** 단어장: Anki 방식 간격 반복 + JLPT 회독 + 퀴즈 */
+/** 단어장: Anki 방식 간격 반복 + JLPT 회독 + 퀴즈(4지선다·주관식) */
 export function VocabPage(props: { onBack: () => void }) {
   const [decks, setDecks] = useState<Deck[] | null>(null);
   const [open, setOpen] = useState<Deck | null>(null);
@@ -136,13 +141,14 @@ export function VocabPage(props: { onBack: () => void }) {
               {tab === 'review' && <Review deck={open} onChange={setOpen} />}
               {tab === 'round' && <RoundView deck={open} onChange={refreshOpen} />}
               {tab === 'quiz' && <Quiz deck={open} onChange={() => undefined} />}
+              {tab === 'typing' && <TypingQuiz key={open.id} deck={open} />}
               {tab === 'list' && <CardList deck={open} onChange={refreshOpen} />}
               {tab === 'stats' && <DeckStats deck={open} />}
               {tab === 'settings' && <DeckSettings key={open.id} deck={open} onChange={setOpen} onDeleted={close} />}
             </>
           )}
           <p className="muted vc-keys">
-            단축키: 간격 반복 Space 뒤집기 · 1~4 평가 · 회독 Space 정답 · R 발음 · → 이해 완료 · ← 다시 공부 · S 발음
+            단축키: 간격 반복 Space 뒤집기 · 1~4 평가 · 회독 Space 정답 · R 발음 · → 이해 완료 · ← 다시 공부 · S 발음 · 주관식 Enter 제출·다음
           </p>
         </div>
       </div>
@@ -158,7 +164,7 @@ export function VocabPage(props: { onBack: () => void }) {
       </header>
       <div className="subbody vc-body">
         <p className="muted">
-          단어장 파일을 올리면 Anki처럼 잊을 때쯤 다시 보여주는 복습(간격 반복), 처음부터 끝까지 반복하는 회독, 4지선다 퀴즈로 외울 수 있어요.
+          단어장 파일을 올리면 Anki처럼 잊을 때쯤 다시 보여주는 복습(간격 반복), 처음부터 끝까지 반복하는 회독, 4지선다·주관식 퀴즈로 외울 수 있어요.
         </p>
         {err && <p className="error">{err}</p>}
         {decks && decks.length > 0 && (

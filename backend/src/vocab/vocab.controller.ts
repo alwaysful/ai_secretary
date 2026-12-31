@@ -1,7 +1,7 @@
 import { Allow, ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 import { Body, Controller, DefaultValuePipe, Delete, Get, HttpCode, Param, ParseIntPipe, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { Grade } from './srs';
-import { VocabService } from './vocab.service';
+import { QuizDir, QuizPool, VocabService } from './vocab.service';
 
 export class ImportDto {
   /** aura-vocab/1 JSON (객체 또는 카드 배열) */
@@ -199,12 +199,14 @@ export class VocabController {
     @Query('n', new DefaultValuePipe(20), ParseIntPipe) n: number,
     @Query('dir') dir?: string,
     @Query('pool') pool?: string,
+    @Query('type') type?: string,
   ) {
-    return this.vocab.quiz(id, {
+    const o: { n: number; dir: QuizDir; pool: QuizPool } = {
       n: Math.min(100, Math.max(1, n)),
       dir: dir === 'bf' ? 'bf' : 'fb',
       pool: pool === 'wrong' || pool === 'starred' || pool === 'unknown' ? pool : 'all',
-    });
+    };
+    return type === 'typing' ? this.vocab.typingQuiz(id, o) : this.vocab.quiz(id, o);
   }
 
   @Post('cards/:id/quiz')

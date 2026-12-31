@@ -2,13 +2,7 @@ import { useState } from 'react';
 import { Deck, QuizDir, QuizPool, QuizQ, vocab } from './api';
 import { useKeys } from './CardFace';
 import { errMsg, speak } from './lib';
-
-const POOLS: [QuizPool, string][] = [
-  ['all', '전체'],
-  ['unknown', '모르는 것'],
-  ['wrong', '틀린 적 있는 것'],
-  ['starred', '★ 별표'],
-];
+import { QuizSetup } from './QuizSetup';
 
 /** 4지선다 퀴즈 */
 export function Quiz(props: { deck: Deck; onChange: () => void }) {
@@ -58,36 +52,7 @@ export function Quiz(props: { deck: Deck; onChange: () => void }) {
 
   if (!qs)
     return (
-      <div className="card vc-quiz-setup">
-        <h2>퀴즈 설정</h2>
-        <div className="chips">
-          <span className="seg">
-            <button className={dir === 'fb' ? 'on' : ''} onClick={() => setDir('fb')}>
-              단어 → 뜻
-            </button>
-            <button className={dir === 'bf' ? 'on' : ''} onClick={() => setDir('bf')}>
-              뜻 → 단어
-            </button>
-          </span>
-        </div>
-        <div className="chips">
-          {POOLS.map(([k, l]) => (
-            <button key={k} className={`ghost${pool === k ? ' on' : ''}`} onClick={() => setPool(k)}>
-              {l}
-            </button>
-          ))}
-        </div>
-        <label className="field">
-          <span>문제 수</span>
-          <input type="number" min={1} max={100} value={n} onChange={(e) => setN(Math.max(1, Math.min(100, Number(e.target.value) || 1)))} />
-        </label>
-        {err && <p className="error">{err}</p>}
-        <div className="chips">
-          <button className="primary" onClick={() => void start()}>
-            ▶ 시작
-          </button>
-        </div>
-      </div>
+      <QuizSetup title="퀴즈 설정" n={n} setN={setN} dir={dir} setDir={setDir} pool={pool} setPool={setPool} err={err} onStart={() => void start()} />
     );
 
   if (!q) {

@@ -10,6 +10,16 @@ const ROUND_BATCH = 100;
 /** 다시 공부 목록: 회독에서 본 적 있고 아직 이해 못 한 카드 */
 const AGAIN = (deckId: string): Prisma.VocabCardWhereInput => ({ deckId, known: false, roundSeen: { gt: 0 } });
 
+export type QuizDir = 'fb' | 'bf';
+export type QuizPool = 'all' | 'wrong' | 'starred' | 'unknown';
+/** 퀴즈 출제 범위 */
+const POOL: Record<QuizPool, Prisma.VocabCardWhereInput> = {
+  all: {},
+  wrong: { wrongCount: { gt: 0 } },
+  starred: { starred: true },
+  unknown: { known: false },
+};
+
 export interface DeckPatch {
   name?: string;
   description?: string | null;
@@ -289,12 +299,9 @@ export class VocabService {
 
   // ---------- 퀴즈 ----------
 
-  async quiz(id: string, o: { n: number; dir: 'fb' | 'bf'; pool: 'all' | 'wrong' | 'starred' | 'unknown' }) {
+  async quiz(id: string, o: { n: number; dir: QuizDir; pool: QuizPool }) {
     await this.deck(id);
-    const where: Prisma.VocabCardWhereInput = {
-      deckId: id,
-      ...(o.pool === 'wrong' ? { wrongCount: { gt: 0 } } : o.pool === 'starred' ? { starred: true } : o.pool === 'unknown' ? { known: false } : {}),
-    };
+    const where: Prisma.VocabCardWhereInput = { deckId: id, ...POOL[o.pool] };
     const all = await this.prisma.vocabCard.findMany({ where: { deckId: id }, select: { id: true, front: true, back: true, reading: true } });
     const poolIds = o.pool === 'all' ? null : new Set((await this.prisma.vocabCard.findMany({ where, select: { id: true } })).map((c) => c.id));
     const pool = poolIds ? all.filter((c) => poolIds.has(c.id)) : all;
@@ -319,6 +326,27 @@ export class VocabService {
         answer: choices.indexOf(right),
       };
     });
+  }
+
+  /** 주관식 퀴즈. 문제가 같은 카드(동음이의·유의어)의 답도 모두 인정 */
+  async typingQuiz(id: string, o: { n: number; dir: QuizDir; pool: QuizPool }) {
+    await this.deck(id);
+    const p = this.prisma.vocabCard;
+    const [all, pool] = await Promise.all([
+      p.findMany({ where: { deckId: id }, select: { front: true, back: true, reading: true } }),
+      p.findMany({ where: { deckId: id, ...POOL[o.pool] }, select: { id: true, front: true, back: true, reading: true } }),
+    ]);
+    const promptOf = (c: { front: string; back: string }) => (o.dir === 'fb' ? c.front : c.back);
+    const picked = shuffle(pool).slice(0, o.n);
+    const accept = new Map(picked.map((c) => [promptOf(c), new Set<string>()]));
+    for (const c of all) {
+      const set = accept.get(promptOf(c));
+      if (!set) continue;
+      set.add(o.dir === 'fb' ? c.back : c.front);
+      // 뜻 → 단어: 한자 대신 읽기로 써도 정답
+      if (o.dir === 'bf' && c.reading) set.add(c.reading);
+    }
+    return picked.map((c) => ({ cardId: c.id, front: c.front, back: c.back, reading: c.reading, accept: [...accept.get(promptOf(c))!] }));
   }
 
   async quizAnswer(cardId: string, correct: boolean) {

@@ -1,5 +1,6 @@
 import { parseDeck } from '../../src/vocab/format';
 import { dayStart, schedule } from '../../src/vocab/srs';
+import { VocabService } from '../../src/vocab/vocab.service';
 
 const DAY = 86_400_000;
 const now = new Date('2026-11-24T12:00:00');
@@ -49,5 +50,28 @@ describe('format', () => {
   it('cards 없으면 오류', () => {
     expect(() => parseDeck({ name: 'x' })).toThrow();
     expect(() => parseDeck([])).toThrow();
+  });
+});
+
+describe('주관식 퀴즈', () => {
+  const cards = [
+    { id: '1', front: '大きい', back: '크다', reading: 'おおきい' },
+    { id: '2', front: 'でかい', back: '크다', reading: null },
+    { id: '3', front: '本', back: '책', reading: 'ほん' },
+  ];
+  const service = new VocabService({
+    vocabDeck: { findUnique: async () => ({ id: 'd' }) },
+    vocabCard: { findMany: async () => [...cards] },
+  } as never);
+
+  it('뜻 → 단어: 읽기와 뜻이 같은 다른 카드도 인정, 카드 4개 미만도 가능', async () => {
+    const qs = await service.typingQuiz('d', { n: 10, dir: 'bf', pool: 'all' });
+    expect(qs).toHaveLength(3);
+    expect(qs.find((q) => q.cardId === '1')!.accept.sort()).toEqual(['大きい', 'おおきい', 'でかい'].sort());
+    expect(qs.find((q) => q.cardId === '3')!.accept.sort()).toEqual(['本', 'ほん'].sort());
+  });
+  it('단어 → 뜻: 읽기는 정답 아님', async () => {
+    const qs = await service.typingQuiz('d', { n: 10, dir: 'fb', pool: 'all' });
+    expect(qs.find((q) => q.cardId === '3')!.accept).toEqual(['책']);
   });
 });
