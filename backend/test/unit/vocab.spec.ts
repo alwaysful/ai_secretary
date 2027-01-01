@@ -70,6 +70,26 @@ describe('주관식 퀴즈', () => {
     expect(qs.find((q) => q.cardId === '1')!.accept.sort()).toEqual(['大きい', 'おおきい', 'でかい'].sort());
     expect(qs.find((q) => q.cardId === '3')!.accept.sort()).toEqual(['本', 'ほん'].sort());
   });
+  it('단어 → 발음: 읽기 있는 카드만, 읽기가 정답', async () => {
+    const qs = await service.typingQuiz('d', { n: 10, dir: 'fr', pool: 'all' });
+    expect(qs.map((q) => [q.front, q.accept]).sort()).toEqual([
+      ['大きい', ['おおきい']],
+      ['本', ['ほん']],
+    ]);
+  });
+  it('4지선다 발음: 보기는 모두 읽기, 같은 단어의 다른 읽기는 보기에서 제외', async () => {
+    const list = [...cards, { id: '4', front: '本', back: '근본', reading: 'もと' }, { id: '5', front: '水', back: '물', reading: 'みず' }];
+    const s = new VocabService({
+      vocabDeck: { findUnique: async () => ({ id: 'd' }) },
+      vocabCard: { findMany: async () => [...list] },
+    } as never);
+    const qs = await s.quiz('d', { n: 10, dir: 'fr', pool: 'all' });
+    expect(qs).toHaveLength(4);
+    const q = qs.find((x) => x.cardId === '3')!;
+    expect(q).toMatchObject({ prompt: '本', hint: '책' });
+    expect(q.choices[q.answer]).toBe('ほん');
+    expect([...q.choices].sort()).toEqual(['おおきい', 'ほん', 'みず'].sort());
+  });
   it('단어 → 뜻: 읽기는 정답 아님', async () => {
     const qs = await service.typingQuiz('d', { n: 10, dir: 'fb', pool: 'all' });
     expect(qs.find((q) => q.cardId === '3')!.accept).toEqual(['책']);

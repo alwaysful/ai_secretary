@@ -33,6 +33,9 @@ export function QuizSetup(props: {
           <button className={dir === 'bf' ? 'on' : ''} onClick={() => props.setDir('bf')}>
             뜻 → 단어
           </button>
+          <button className={dir === 'fr' ? 'on' : ''} onClick={() => props.setDir('fr')}>
+            단어 → 발음
+          </button>
         </span>
       </div>
       <div className="chips">

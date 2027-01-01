@@ -10,7 +10,13 @@ const ROUND_BATCH = 100;
 /** 다시 공부 목록: 회독에서 본 적 있고 아직 이해 못 한 카드 */
 const AGAIN = (deckId: string): Prisma.VocabCardWhereInput => ({ deckId, known: false, roundSeen: { gt: 0 } });
 
-export type QuizDir = 'fb' | 'bf';
+/** fb 단어→뜻 · bf 뜻→단어 · fr 단어→발음(읽기) */
+export type QuizDir = 'fb' | 'bf' | 'fr';
+type QuizCard = { front: string; back: string; reading: string | null };
+const promptOf = (c: QuizCard, dir: QuizDir) => (dir === 'bf' ? c.back : c.front);
+const answerOf = (c: QuizCard, dir: QuizDir) => (dir === 'fb' ? c.back : dir === 'bf' ? c.front : (c.reading ?? ''));
+/** 발음 문제는 읽기가 있고 단어와 다른 카드만 (かな 단어는 답이 그대로 보임) */
+const askable = (c: QuizCard, dir: QuizDir) => dir !== 'fr' || (!!c.reading && c.reading !== c.front);
 export type QuizPool = 'all' | 'wrong' | 'starred' | 'unknown';
 /** 퀴즈 출제 범위 */
 const POOL: Record<QuizPool, Prisma.VocabCardWhereInput> = {
@@ -304,24 +310,24 @@ export class VocabService {
     const where: Prisma.VocabCardWhereInput = { deckId: id, ...POOL[o.pool] };
     const all = await this.prisma.vocabCard.findMany({ where: { deckId: id }, select: { id: true, front: true, back: true, reading: true } });
     const poolIds = o.pool === 'all' ? null : new Set((await this.prisma.vocabCard.findMany({ where, select: { id: true } })).map((c) => c.id));
-    const pool = poolIds ? all.filter((c) => poolIds.has(c.id)) : all;
+    const pool = all.filter((c) => (!poolIds || poolIds.has(c.id)) && askable(c, o.dir));
     if (all.length < 4) throw new BadRequestException({ code: 'TOO_FEW', message: '퀴즈는 카드 4개 이상 필요' });
-    const answerOf = (c: (typeof all)[number]) => (o.dir === 'fb' ? c.back : c.front);
-    const picked = shuffle([...pool]).slice(0, o.n);
+    const picked = shuffle(pool).slice(0, o.n);
     return picked.map((c) => {
-      const right = answerOf(c);
+      const right = answerOf(c, o.dir);
       const wrong = new Set<string>();
       for (const x of shuffle([...all])) {
-        const a = answerOf(x);
-        if (a !== right) wrong.add(a);
+        const a = answerOf(x, o.dir);
+        // 같은 단어의 다른 읽기는 오답 보기로 안 씀
+        if (a && a !== right && !(o.dir === 'fr' && x.front === c.front)) wrong.add(a);
         if (wrong.size >= 3) break;
       }
       const choices = shuffle([right, ...wrong]);
       return {
         cardId: c.id,
-        prompt: o.dir === 'fb' ? c.front : c.back,
+        prompt: promptOf(c, o.dir),
         reading: o.dir === 'fb' ? c.reading : null,
-        hint: o.dir === 'bf' ? c.reading : null,
+        hint: o.dir === 'bf' ? c.reading : o.dir === 'fr' ? c.back : null,
         choices,
         answer: choices.indexOf(right),
       };
@@ -336,17 +342,17 @@ export class VocabService {
       p.findMany({ where: { deckId: id }, select: { front: true, back: true, reading: true } }),
       p.findMany({ where: { deckId: id, ...POOL[o.pool] }, select: { id: true, front: true, back: true, reading: true } }),
     ]);
-    const promptOf = (c: { front: string; back: string }) => (o.dir === 'fb' ? c.front : c.back);
-    const picked = shuffle(pool).slice(0, o.n);
-    const accept = new Map(picked.map((c) => [promptOf(c), new Set<string>()]));
+    const picked = shuffle(pool.filter((c) => askable(c, o.dir))).slice(0, o.n);
+    const accept = new Map(picked.map((c) => [promptOf(c, o.dir), new Set<string>()]));
     for (const c of all) {
-      const set = accept.get(promptOf(c));
-      if (!set) continue;
-      set.add(o.dir === 'fb' ? c.back : c.front);
+      const set = accept.get(promptOf(c, o.dir));
+      const a = answerOf(c, o.dir);
+      if (!set || !a) continue;
+      set.add(a);
       // 뜻 → 단어: 한자 대신 읽기로 써도 정답
       if (o.dir === 'bf' && c.reading) set.add(c.reading);
     }
-    return picked.map((c) => ({ cardId: c.id, front: c.front, back: c.back, reading: c.reading, accept: [...accept.get(promptOf(c))!] }));
+    return picked.map((c) => ({ cardId: c.id, front: c.front, back: c.back, reading: c.reading, accept: [...accept.get(promptOf(c, o.dir))!] }));
   }
 
   async quizAnswer(cardId: string, correct: boolean) {

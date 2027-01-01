@@ -92,7 +92,8 @@ export interface TypingQ {
   accept: string[];
 }
 
-export type QuizDir = 'fb' | 'bf';
+/** fb 단어→뜻 · bf 뜻→단어 · fr 단어→발음(읽기) */
+export type QuizDir = 'fb' | 'bf' | 'fr';
 export type QuizPool = 'all' | 'wrong' | 'starred' | 'unknown';
 
 export interface VocabStats {

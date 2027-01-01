@@ -203,7 +203,7 @@ export class VocabController {
   ) {
     const o: { n: number; dir: QuizDir; pool: QuizPool } = {
       n: Math.min(100, Math.max(1, n)),
-      dir: dir === 'bf' ? 'bf' : 'fb',
+      dir: dir === 'bf' || dir === 'fr' ? dir : 'fb',
       pool: pool === 'wrong' || pool === 'starred' || pool === 'unknown' ? pool : 'all',
     };
     return type === 'typing' ? this.vocab.typingQuiz(id, o) : this.vocab.quiz(id, o);

@@ -19,7 +19,7 @@ export function Quiz(props: { deck: Deck; onChange: () => void }) {
     setErr('');
     try {
       const x = list ?? (await vocab.quiz(props.deck.id, n, dir, pool));
-      if (x.length === 0) throw new Error('조건에 맞는 카드가 없음');
+      if (x.length === 0) throw new Error(dir === 'fr' ? '조건에 맞는, 발음(읽기)이 적힌 카드가 없음' : '조건에 맞는 카드가 없음');
       setQs(x);
       setI(0);
       setPick(null);
@@ -35,7 +35,7 @@ export function Quiz(props: { deck: Deck; onChange: () => void }) {
     setPick(k);
     const ok = k === q.answer;
     if (!ok) setWrong((w) => [...w, q]);
-    if (dir === 'fb') speak(q.prompt, props.deck.language);
+    if (dir !== 'bf') speak(q.prompt, props.deck.language);
     void vocab.quizAnswer(q.cardId, ok).then(props.onChange, () => undefined);
   };
   const next = () => {
@@ -98,7 +98,7 @@ export function Quiz(props: { deck: Deck; onChange: () => void }) {
       </div>
       <div className="vc-card">
         <div className="vc-q">
-          <div className="vc-big" lang={dir === 'fb' ? (props.deck.language ?? undefined) : undefined}>
+          <div className="vc-big" lang={dir !== 'bf' ? (props.deck.language ?? undefined) : undefined}>
             {q.prompt}
           </div>
         </div>

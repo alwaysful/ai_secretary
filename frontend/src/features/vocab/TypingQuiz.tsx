@@ -40,7 +40,7 @@ export function TypingQuiz(props: { deck: Deck }) {
     setErr('');
     try {
       const x = list ?? (await vocab.typingQuiz(props.deck.id, n, dir, pool));
-      if (x.length === 0) throw new Error('조건에 맞는 카드가 없음');
+      if (x.length === 0) throw new Error(dir === 'fr' ? '조건에 맞는, 발음(읽기)이 적힌 카드가 없음' : '조건에 맞는 카드가 없음');
       setQs(x);
       setI(0);
       setInput('');
@@ -73,7 +73,7 @@ export function TypingQuiz(props: { deck: Deck }) {
     return (
       <QuizSetup
         title="주관식 퀴즈 설정"
-        desc="답을 직접 입력해요. 띄어쓰기·문장부호는 무시하고, 뜻이 여러 개면 하나만 맞아도 정답이에요. 뜻 → 단어는 읽기로 써도 돼요."
+        desc="답을 직접 입력해요. 띄어쓰기·문장부호는 무시하고, 뜻이 여러 개면 하나만 맞아도 정답이에요. 뜻 → 단어는 읽기로 써도 돼요. 발음은 일본어면 히라가나·가타카나 모두 돼요."
         n={n}
         setN={setN}
         dir={dir}
@@ -119,7 +119,10 @@ export function TypingQuiz(props: { deck: Deck }) {
     );
   }
 
-  const fb = dir === 'fb';
+  const bf = dir === 'bf';
+  const answer = dir === 'fb' ? q.back : bf ? q.front : q.reading;
+  const sub = dir === 'fr' ? q.back : q.reading;
+  const what = dir === 'fb' ? '뜻' : bf ? '단어' : '발음';
   return (
     <div className="vc-study">
       <div className="vc-counts">
@@ -130,18 +133,19 @@ export function TypingQuiz(props: { deck: Deck }) {
       </div>
       <div className="vc-card">
         <div className="vc-q">
-          <div className={`vc-big${fb ? '' : ' vc-mean'}`} lang={fb ? (lang ?? undefined) : undefined}>
-            {fb ? q.front : q.back}
+          <div className={`vc-big${bf ? ' vc-mean' : ''}`} lang={bf ? undefined : (lang ?? undefined)}>
+            {bf ? q.back : q.front}
           </div>
-          {fb && <Speak text={q.front} lang={lang} />}
+          {/* 발음 문제는 답한 뒤에만 듣기 */}
+          {(dir === 'fb' || (dir === 'fr' && res)) && <Speak text={q.front} lang={lang} />}
         </div>
         {res && (
           <div className="vc-a" aria-live="polite">
             <div className={res.ok ? 'c-good' : 'c-again'}>{res.ok ? '⭕ 정답' : '❌ 오답'}</div>
-            <div className="vc-mean" lang={fb ? undefined : (lang ?? undefined)}>
-              {fb ? q.back : q.front}
+            <div className="vc-mean" lang={dir === 'fb' ? undefined : (lang ?? undefined)}>
+              {answer}
             </div>
-            {q.reading && <div className="vc-reading">{q.reading}</div>}
+            {sub && <div className="vc-reading">{sub}</div>}
           </div>
         )}
       </div>
@@ -159,9 +163,9 @@ export function TypingQuiz(props: { deck: Deck }) {
           value={input}
           disabled={!!res}
           maxLength={200}
-          lang={fb ? 'ko' : (lang ?? undefined)}
-          aria-label={fb ? '뜻 입력' : '단어 입력'}
-          placeholder={fb ? '뜻을 입력하세요' : '단어를 입력하세요'}
+          lang={dir === 'fb' ? 'ko' : (lang ?? undefined)}
+          aria-label={`${what} 입력`}
+          placeholder={`${what}${bf ? '를' : '을'} 입력하세요`}
           autoComplete="off"
           autoCapitalize="off"
           autoCorrect="off"
